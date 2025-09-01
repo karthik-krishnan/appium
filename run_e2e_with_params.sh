@@ -7,6 +7,7 @@ python3 run_e2e.py \
   --device "iPhone 16 Pro" \
   --platform 18.3 \
   --udid $DEVICE_UDID \
-  --app "$DEVICE_APP_PATH" \
   --xcode-org-id P245QW27WQ \
-  --wda-bundle-id com.yourco.WebDriverAgentRunner
+  --wda-bundle-id com.yourco.WebDriverAgentRunner \
+  --bundle-id in.karthiks.Simple-Beacon-Sender
+  # --app "$DEVICE_APP_PATH"

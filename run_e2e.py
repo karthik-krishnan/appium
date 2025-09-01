@@ -125,6 +125,26 @@ def make_driver(cfg: Config) -> webdriver.Remote:
 
 
 # -----------------------
+# NEW (launch): ensure app is foregrounded when using bundleId
+# -----------------------
+def ensure_app_launched(driver: webdriver.Remote, cfg: Config) -> None:
+    if not cfg.bundle_id:
+        return  # only relevant when launching by bundleId
+    try:
+        # 1) Confirm it’s installed
+        installed = driver.is_app_installed(cfg.bundle_id)
+        if not installed:
+            raise RuntimeError(
+                f"BundleId {cfg.bundle_id} is not installed on the device. "
+                "Install it once from Xcode, or use --app with a signed .ipa."
+            )
+        # 2) Try to bring it to foreground (preferred high-level API)
+        driver.activate_app(cfg.bundle_id)
+    except Exception:
+        # 3) Fallback to low-level mobile command if activate_app fails
+        driver.execute_script("mobile: launchApp", {"bundleId": cfg.bundle_id})
+
+# -----------------------
 # Tests (add more here)
 # -----------------------
 def run_test_1(driver: webdriver.Remote, cfg: Config) -> None:
@@ -158,7 +178,7 @@ def run_test_1(driver: webdriver.Remote, cfg: Config) -> None:
         (AppiumBy.IOS_PREDICATE, "name BEGINSWITH 'Send A'")
     )
     send_a.click()
-
+    
     # 3) Optional: confirm response text appears
     _wait_response_text(wait, ID_LAST)
 
@@ -201,12 +221,19 @@ def parse_args() -> Config:
     p.add_argument("--server", default="http://127.0.0.1:4723", help="Appium server URL")
     p.add_argument("--device", default="iPhone 16 Pro", help="Simulator device name")
     p.add_argument("--platform", default="18.3", help="Simulator iOS version")
-    p.add_argument("--app", required=True, help="Absolute path to Simulator .app")
+    # p.add_argument("--app", required=True, help="Absolute path to Simulator .app")
     p.add_argument("--expected", type=int, default=2, help="Expected number of beacons")
     p.add_argument("--ui-timeout", type=int, default=30, help="UI wait timeout (seconds)")
-    p.add_argument("--poll-timeout", type=int, default=20, help="State polling timeout (seconds)")
+    p.add_argument("--poll-timeout", type=int, default=20, help="State polling timeout (seconds)")    
+
+    app_group = p.add_mutually_exclusive_group(required=False)                 # NEW
+    app_group.add_argument("--app", default=None,                              # NEW
+                           help=".app (sim) or signed .ipa (device)")         # NEW
+    app_group.add_argument("--bundle-id", default=None,                        # NEW
+                           help="Bundle ID if app is already installed")       # NEW
+
     p.add_argument("--udid", default=None, help="Device/Simulator UDID (optional)")
-    p.add_argument("--bundle-id", default=None, help="Bundle ID if app is already installed (device)")
+    # p.add_argument("--bundle-id", default=None, help="Bundle ID if app is already installed (device)")
     p.add_argument("--xcode-org-id", default=None, help="Apple Team ID for WDA signing")                
     p.add_argument("--xcode-signing-id", default="iPhone Developer", help="Signing style")              
     p.add_argument("--wda-bundle-id", default=None, help="Updated WDA bundle id (unique)")              
@@ -214,17 +241,19 @@ def parse_args() -> Config:
     args = p.parse_args()
 
     return Config(
+        app_path=args.app or "",                                              # NEW (avoid None)
+        bundle_id=args.bundle_id,         
         validator_base=args.validator,
         dest_post_url=args.dest,
         appium_server=args.server,
         device_name=args.device,
         platform_version=args.platform,
-        app_path=args.app,
+        # app_path=args.app,
         expected_count=args.expected,
         wait_timeout=args.ui_timeout,
         poll_timeout=args.poll_timeout,
         udid=args.udid,
-        bundle_id=args.bundle_id,              
+        # bundle_id=args.bundle_id,              
         xcode_org_id=args.xcode_org_id,        
         xcode_signing_id=args.xcode_signing_id,
         wda_bundle_id=args.wda_bundle_id
@@ -241,6 +270,7 @@ def main() -> None:
     driver: Optional[webdriver.Remote] = None
     try:
         driver = make_driver(cfg)
+        ensure_app_launched(driver, cfg)      # (launch): bring app to foreground
         run_test_1(driver, cfg)   # ← add more: run_test_2(driver, cfg), etc.
         run_test_1(driver, cfg)   # ← add more: run_test_2(driver, cfg), etc.
     finally:
