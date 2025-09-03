@@ -9,5 +9,6 @@ python3 run_e2e_new.py \
   --udid $DEVICE_UDID \
   --xcode-org-id P245QW27WQ \
   --wda-bundle-id com.yourco.WebDriverAgentRunner \
+  --dest http://192.168.86.62:2000/ \
   --bundle-id in.karthiks.Simple-Beacon-Sender
   # --app "$DEVICE_APP_PATH"
