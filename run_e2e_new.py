@@ -101,9 +101,9 @@ def print_summary(state_json: dict) -> Tuple[int, int, int]:
     valid = sum(1 for r in records if r.get("ValidationStatus") == "Valid")
     invalid = total - valid
     print("\n===== Validation Summary =====")
-    print(f"Total beacons captured : {total}")
-    print(f"Valid beacons          : {valid}")
-    print(f"Invalid beacons        : {invalid}")
+    print(f"Total events captured : {total}")
+    print(f"Valid events          : {valid}")
+    print(f"Invalid events        : {invalid}")
     cur = state_json.get("current") or {}
     if cur.get("sessionId") or cur.get("flowId"):
         print(f"Current (server): session={cur.get('sessionId')} flow={cur.get('flowId')}")
