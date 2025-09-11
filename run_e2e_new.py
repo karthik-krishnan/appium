@@ -97,18 +97,19 @@ def fetch_state(cfg: Config) -> dict:
 
 def print_summary(state_json: dict) -> Tuple[int, int, int]:
     records = state_json.get("records", [])
-    total = len(records)
-    valid = sum(1 for r in records if r.get("ValidationStatus") == "Valid")
-    invalid = total - valid
+    count_summary = state_json["summary"]
+    totalCount = count_summary["messageCount"]
+    validCount = count_summary["validCount"]
+    invalidCount = count_summary["invalidCount"]
+    sessionCount = count_summary["sessionCount"]
+    flowCount = count_summary["flowCount"]
     print("\n===== Validation Summary =====")
-    print(f"Total events captured : {total}")
-    print(f"Valid events          : {valid}")
-    print(f"Invalid events        : {invalid}")
-    cur = state_json.get("current") or {}
-    if cur.get("sessionId") or cur.get("flowId"):
-        print(f"Current (server): session={cur.get('sessionId')} flow={cur.get('flowId')}")
+    print(f"Total events   : {totalCount}")
+    print(f"Valid events   : {validCount}")
+    print(f"Invalid events : {invalidCount}")
+    print(f"Total sessions : {sessionCount}")
+    print(f"Total flows    : {flowCount}")
     print("==============================\n")
-    return total, valid, invalid
 
 
 def wait_for_records(cfg: Config, expected: int) -> dict:
@@ -287,11 +288,12 @@ def main() -> None:
         start_flow(cfg, "login", "Login")
         run_test_1(driver, cfg)
         end_flow(cfg)
-        start_flow(cfg, "login_for_loyal_customer", "Loyal Customer Login")
+        start_flow(cfg, "loyal_customer_login", "Loyal Customer Login")
         run_test_1(driver, cfg)
         end_flow(cfg)
     finally:
         if driver:
+            driver.update_settings({"autoCorrection": True})
             driver.quit()
 
     # 4) End session
